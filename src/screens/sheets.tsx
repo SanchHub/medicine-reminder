@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { clock, dayOf, longDay, relativeDay, shortWeekday } from '../lib/dates';
-import { sendTest } from '../lib/notify';
+import { isLoud, ownSound, RING_AGAIN, sendTest } from '../lib/notify';
 import { nextAlert } from '../lib/plan';
 import { doseText, findDose } from '../lib/schedule';
 import type { Dose, DoseRef, Medicine, Visit } from '../lib/types';
@@ -89,15 +89,21 @@ export function VisitSheet({ visit: v, close, edit }: { visit: Visit; close: () 
 
 /** Whether reminders work on this phone, and a way to try one. */
 export function RemindersSheet({ close }: { close: () => void }) {
-  const { data, now, permission } = useStore();
+  const { data, now, permission, change } = useStore();
+  const loud = isLoud(data);
   const [sent, setSent] = useState(false);
   const next = nextAlert(data, now), on = permission.alerts === 'on';
   return (
     <Sheet title="Reminders" onClose={close}>
       <AlertBanner />
       {on && permission.exact ? <Card style={{ padding: 16, backgroundColor: C.mint }}><T size={18} weight={700}>Reminders are on</T><T>{next ? `Next: ${relativeDay(dayOf(next.at), dayOf(now))} at ${clock(next.at)}` : 'Nothing to remind you about yet.'}</T></Card> : null}
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
+        <View style={{ flex: 1 }}><T size={17} weight={700}>Loud alarm</T><T color={C.soft}>{`${ownSound ? 'A long alarm' : 'Your phone’s own sound'}, up to ${RING_AGAIN + 1} times, a minute apart, until you mark the dose.`}</T></View>
+        <Switch label="Loud alarm" on={loud} onPress={() => change((d) => ({ ...d, loud: !isLoud(d) }))} />
+      </Card>
+      {loud ? <T color={C.soft}>{Platform.OS === 'ios' ? 'To make it louder, open the iPhone’s Settings, then Sounds & Haptics, and raise the ringtone volume. Keep Silent Mode off.' : 'It follows your phone’s alarm volume, not the ringer volume.'}</T> : null}
       <T size={17}>We remind you when a dose is due, and once more after 30 minutes if it is not marked. Reminders work without internet.</T>
-      {on ? <Button label={sent ? 'Sent. It comes in 10 seconds' : 'Send a test reminder'} onPress={() => { setSent(true); sendTest().catch(() => setSent(false)); setTimeout(() => setSent(false), 12_000); }} /> : null}
+      {on ? <Button label={sent ? 'Sent. It comes in 10 seconds' : 'Send a test reminder'} onPress={() => { setSent(true); sendTest(loud).catch(() => setSent(false)); setTimeout(() => setSent(false), 12_000); }} /> : null}
       <Button kind="quiet" label="Open phone settings" onPress={() => Linking.openSettings()} />
     </Sheet>
   );

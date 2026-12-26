@@ -4,6 +4,7 @@ import { emptyData, findDose, markDose, saveMedicine } from '../src/lib/schedule
 
 type Request = { identifier: string; content: { data: unknown; categoryIdentifier?: string }; trigger: { date: number; delivery: string } };
 const phone = vi.hoisted(() => ({ waiting: new Map<string, any>(), shown: [] as any[], tap: null as any, last: null as any, calls: 0 }));
+vi.mock('expo', () => ({ isRunningInExpoGo: () => true }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -48,6 +49,15 @@ describe('alerts on the phone', () => {
   it('ends with the newest data when changes come quickly', async () => {
     await Promise.all([syncAlerts(base, true), syncAlerts(taken, true), syncAlerts(base, true), syncAlerts(taken, true)]);
     expect([...phone.waiting.values()].some(covers)).toBe(false);
+  });
+  it('rings again a minute apart until marked, taking turns between two sounds, unless loud is off', async () => {
+    await syncAlerts(base, true);
+    const first = () => [...phone.waiting.values()].filter((r) => covers(r) && r.trigger.date < NOW + 80 * 60_000).sort((a, b) => a.trigger.date - b.trigger.date);
+    expect(first().map((r) => [(r.trigger.date - NOW) / 60_000, r.content.sound])).toEqual([[60, 'defaultRingtone'], [61, 'default'], [62, 'defaultRingtone'], [63, 'default'], [64, 'defaultRingtone']]);
+    await syncAlerts({ ...base, loud: false }, true);
+    expect(first().map((r) => r.content.sound)).toEqual(['default']);
+    await syncAlerts(taken, true);
+    expect(first()).toEqual([]);
   });
   it('handles the tap that opened the app once', () => {
     const response = { actionIdentifier: 'taken', notification: { date: 1, request: { identifier: 'mr_1', content: { data: { mr: true, kind: 'dose', doses: [{ date: DAY, key: KEY }] } } } } };

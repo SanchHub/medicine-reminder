@@ -1,13 +1,21 @@
+import { isRunningInExpoGo } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { planAlerts, type PlannedAlert } from './plan';
 import type { Data, DoseRef } from './types';
 
-const DOSE_CHANNEL = 'medicines', VISIT_CHANNEL = 'visits', ONE = 'dose', MANY = 'doses';
+const DOSE_CHANNEL = 'medicines', LOUD_CHANNEL = 'medicines-loud', VISIT_CHANNEL = 'visits', ONE = 'dose', MANY = 'doses';
 export const TAKEN = 'taken', LATER = 'later';
 const native = Platform.OS !== 'web';
 /** iPhones keep at most 64 waiting alerts. */
 const LIMIT = Platform.OS === 'ios' ? 60 : 200;
+/** Expo Go cannot play the app's own sound, so there it rings more often instead. */
+export const ownSound = native && !isRunningInExpoGo();
+export const RING_AGAIN = ownSound ? 2 : 4;
+const ALARM = 'dose_alarm.wav';
+export const isLoud = (data: Data) => data.loud !== false;
+/** In Expo Go, the iPhone's ringtone and its usual alert sound take turns. */
+const soundFor = (loud: boolean, ring: number) => (!loud ? 'default' : ownSound ? ALARM : Platform.OS === 'ios' && ring % 2 === 0 ? 'defaultRingtone' : 'default');
 
 export type Permission = { alerts: 'on' | 'off' | 'ask'; exact: boolean };
 type Payload = { mr: true; kind: PlannedAlert['kind'] | 'test'; doses: DoseRef[] };
@@ -20,6 +28,12 @@ export async function setUp() {
   if (Platform.OS === 'android') {
     const shared = { importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 400, 200, 400], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC };
     await Notifications.setNotificationChannelAsync(DOSE_CHANNEL, { name: 'Medicines', ...shared });
+    // An alarm sound follows the phone's alarm volume, so it is heard when the ringer is low or silent.
+    await Notifications.setNotificationChannelAsync(LOUD_CHANNEL, {
+      name: 'Medicines, loud alarm', ...shared, vibrationPattern: [0, 800, 400, 800, 400, 800],
+      ...(ownSound ? { sound: ALARM } : {}),
+      audioAttributes: { usage: Notifications.AndroidAudioUsage.ALARM, contentType: Notifications.AndroidAudioContentType.SONIFICATION, flags: { enforceAudibility: false, requestHardwareAudioVideoSynchronization: false } },
+    });
     await Notifications.setNotificationChannelAsync(VISIT_CHANNEL, { name: 'Tests and appointments', ...shared });
   }
   // The buttons open the app, so the person sees that the dose was marked.
@@ -46,16 +60,16 @@ export async function askExact() {
   if (Platform.OS === 'android') await Notifications.requestExactAlarmPermissionsAsync();
 }
 
-function request(id: string, a: Pick<PlannedAlert, 'at' | 'title' | 'body' | 'doses'> & { kind: Payload['kind'] }): Notifications.NotificationRequestInput {
+function request(id: string, a: Pick<PlannedAlert, 'at' | 'title' | 'body' | 'doses' | 'ring'> & { kind: Payload['kind'] }, wantLoud: boolean): Notifications.NotificationRequestInput {
   const data: Payload = { mr: true, kind: a.kind, doses: a.doses };
-  const visit = a.kind === 'visit';
+  const visit = a.kind === 'visit', loud = wantLoud && (a.kind === 'dose' || a.kind === 'test');
   return {
     identifier: id,
     content: {
-      title: a.title, body: a.body, data, sound: 'default', interruptionLevel: 'timeSensitive',
+      title: a.title, body: a.body, data, sound: soundFor(loud, a.ring), interruptionLevel: 'timeSensitive',
       ...(a.doses.length ? { categoryIdentifier: a.doses.length > 1 ? MANY : ONE } : {}),
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: a.at, channelId: visit ? VISIT_CHANNEL : DOSE_CHANNEL, delivery: 'alarmClock' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: a.at, channelId: visit ? VISIT_CHANNEL : loud ? LOUD_CHANNEL : DOSE_CHANNEL, delivery: 'alarmClock' },
   };
 }
 
@@ -64,14 +78,15 @@ let queue: Promise<unknown> = Promise.resolve();
 export function syncAlerts(data: Data, exact: boolean): Promise<void> {
   const run = async () => {
     if (!native) return;
-    const want = new Map(planAlerts(data, Date.now(), LIMIT).map((a) => [`${a.id}${exact ? 'x' : ''}`, a]));
+    const loud = isLoud(data);
+    const want = new Map(planAlerts(data, Date.now(), LIMIT, loud ? RING_AGAIN : 0).map((a) => [`${a.id}${exact ? 'x' : ''}${loud ? 'l' : ''}`, a]));
     const waiting = await Notifications.getAllScheduledNotificationsAsync();
     for (const n of waiting) {
       if (!n.identifier.startsWith('mr_')) continue;
       if (want.has(n.identifier)) want.delete(n.identifier);
       else await Notifications.cancelScheduledNotificationAsync(n.identifier);
     }
-    for (const [id, a] of want) if (a.at > Date.now()) await Notifications.scheduleNotificationAsync(request(id, a));
+    for (const [id, a] of want) if (a.at > Date.now()) await Notifications.scheduleNotificationAsync(request(id, a, loud));
     await clearHandled(data);
   };
   const next = queue.then(run);
@@ -89,10 +104,10 @@ async function clearHandled(data: Data) {
   }
 }
 
-export async function sendTest() {
+export async function sendTest(loud: boolean) {
   if (!native) return;
   await Notifications.scheduleNotificationAsync(
-    request('test', { at: Date.now() + 10_000, title: 'This is a test reminder', body: 'Your medicine reminders will look and sound like this.', kind: 'test', doses: [] }),
+    request('test', { at: Date.now() + 10_000, title: 'This is a test reminder', body: 'Your medicine reminders will look and sound like this.', kind: 'test', ring: 0, doses: [] }, loud),
   );
 }
 

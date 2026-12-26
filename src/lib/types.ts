@@ -56,6 +56,8 @@ export type Data = {
   history: Record<Day, PlannedDose[]>;
   /** The first day not yet copied into history. */
   openDay: Day;
+  /** Ring loudly, and again until the dose is marked. On unless turned off. */
+  loud?: boolean;
 };
 
 export type Status = 'taken' | 'skipped' | 'snoozed' | 'due' | 'unmarked' | 'missed' | 'later';

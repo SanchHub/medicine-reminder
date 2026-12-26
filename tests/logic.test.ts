@@ -122,6 +122,13 @@ describe('alerts', () => {
     expect(new Set(a.map((x) => x.id)).size).toBe(a.length);
     expect(a.every((x) => x.at > now)).toBe(true);
   });
+  it('still fits when every dose rings five times, and keeps ringing if opened in between', () => {
+    const d = { ...start(med({ times: ['06:00', '08:00', '12:00', '16:00', '20:00', '22:00'] })), visits: [visit()] };
+    const a = planAlerts(d, now, 60, 4);
+    expect(a.length).toBeLessThanOrEqual(60);
+    expect(new Set(a.filter((x) => x.kind === 'dose' && x.ring === 0).map((x) => x.at)).size).toBeGreaterThan(18);
+    expect(planAlerts(d, at('08:01') + 5000, 60, 4).filter((x) => x.ring && x.at < at('08:10')).map((x) => clock(x.at))).toEqual(['8:02 AM', '8:03 AM', '8:04 AM']);
+  });
   it('keeps the same ids when nothing changed, so alerts are not rescheduled', () => {
     const d = start(med());
     const later = new Set(planAlerts(d, now + 60_000, 200).filter((a) => a.kind === 'dose').map((a) => a.id));
