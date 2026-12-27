@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { addDays, clock, dayOf, longDay, monthYear, shortWeekday, toDate, weekday } from '../lib/dates';
+import { canScan } from '../lib/scanPhoto';
 import { byTime, daysLeft, doseText, quantity } from '../lib/schedule';
 import type { Dose, Medicine, Visit } from '../lib/types';
 import { DoseGroups, LinkCard, VisitCard } from '../rows';
 import { useStore } from '../store';
 import { Button, C, Card, Chip, Chips, H1, H2, ICON, RoundButton, Screen, Section, T } from '../ui';
 
-type Open = { dose: (d: Dose) => void; visit: (v: Visit) => void; med: (m: Medicine) => void; add: (kind: 'med' | 'test' | 'appt') => void; reminders: () => void };
+type Open = { dose: (d: Dose) => void; visit: (v: Visit) => void; med: (m: Medicine) => void; add: (kind: 'scan' | 'med' | 'test' | 'appt') => void; reminders: () => void };
 
 export function AlertBanner() {
   const { permission, data, askPermission, askExact } = useStore();
@@ -63,6 +64,7 @@ export function Today({ open }: { open: Open }) {
         <View style={{ backgroundColor: C.peach, borderRadius: 24, padding: 20, gap: 14 }}>
           <View style={{ gap: 4 }}><T size={27} weight={800} style={{ lineHeight: 33 }}>Add your first medicine</T><T size={17}>Tell us what you take and when. We will remind you, and keep track of whether you took it.</T></View>
           <Button kind="main" label="Add medicine" onPress={() => open.add('med')} />
+          {canScan ? <Button label="Scan a prescription" onPress={() => open.add('scan')} /> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}><Button grow label="Add test" onPress={() => open.add('test')} /><Button grow label="Add appointment" onPress={() => open.add('appt')} /></View>
         </View>
       ) : null}
@@ -146,6 +148,7 @@ export function Medicines({ open }: { open: Open }) {
       <View><H1>Medicines</H1><T color={C.soft}>{n === 0 ? 'Nothing added yet' : n === 1 ? '1 medicine' : `${n} medicines`}</T></View>
       {data.meds.map((m) => <LinkCard key={m.id} icon={ICON.pill} tint={C.peach} ink={C.red} title={m.name} line={`${m.times.map(clock).join(', ')}${m.days ? ` on ${m.days.map(shortWeekday).join(', ')}` : ''}`} last={supplyText(m)} onPress={() => open.med(m)} />)}
       <Button kind="main" label="Add medicine" onPress={() => open.add('med')} />
+      {canScan ? <Button label="Scan a prescription" onPress={() => open.add('scan')} /> : null}
     </Screen>
   );
 }

@@ -10,13 +10,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { findDose } from './src/lib/schedule';
 import type { DoseRef, Medicine, Visit } from './src/lib/types';
 import { MedicineForm, VisitForm } from './src/screens/forms';
+import { ScanForm } from './src/screens/scan';
 import { AddSheet, DoseSheet, MedicineSheet, RemindersSheet, Ringing, VisitSheet } from './src/screens/sheets';
 import { Medicines, Today, Visits, Week } from './src/screens/tabs';
 import { StoreProvider, useStore } from './src/store';
 import { Brand, C, Icon, ICON, T } from './src/ui';
 
 type Tab = 'today' | 'week' | 'visits' | 'meds';
-type Form = { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
+type Form = { kind: 'scan' } | { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
 type Open = { kind: 'add' } | { kind: 'reminders' } | { kind: 'dose'; ref: DoseRef } | { kind: 'med' | 'visit'; id: string };
 
 function Main() {
@@ -40,7 +41,7 @@ function Main() {
 
   const open = {
     dose: (d: DoseRef) => setSheet({ kind: 'dose', ref: { date: d.date, key: d.key } }), visit: (v: Visit) => setSheet({ kind: 'visit', id: v.id }), med: (m: Medicine) => setSheet({ kind: 'med', id: m.id }),
-    add: (kind: 'med' | 'test' | 'appt') => openForm({ kind }), reminders: () => setSheet({ kind: 'reminders' }),
+    add: (kind: 'scan' | 'med' | 'test' | 'appt') => openForm({ kind }), reminders: () => setSheet({ kind: 'reminders' }),
   };
   const dose = sheet?.kind === 'dose' ? findDose(data, sheet.ref, now) : undefined;
   const med = sheet?.kind === 'med' ? data.meds.find((m) => m.id === sheet.id) : undefined;
@@ -55,6 +56,7 @@ function Main() {
       <View style={{ flex: 1 }}>
         {ringing ? <Ringing refs={ringing} />
           : form?.kind === 'med' ? <MedicineForm med={form.med} close={() => setForm(null)} saved={() => { setForm(null); setTab('meds'); }} />
+          : form?.kind === 'scan' ? <ScanForm close={() => setForm(null)} saved={() => { setForm(null); setTab('meds'); }} byHand={() => setForm({ kind: 'med' })} />
           : form ? <VisitForm kind={form.kind} visit={form.visit} close={() => setForm(null)} saved={() => { setForm(null); setTab('visits'); }} />
           : tab === 'today' ? <Today open={open} /> : tab === 'week' ? <Week open={open} /> : tab === 'visits' ? <Visits open={open} /> : <Medicines open={open} />}
       </View>

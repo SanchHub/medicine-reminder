@@ -3,21 +3,23 @@ import { View } from 'react-native';
 import { addDays, dayOf, shortWeekday } from '../lib/dates';
 import { saveMedicine, visitReminderTime } from '../lib/schedule';
 import type { Food, Medicine, Unit, Visit, VisitReminder } from '../lib/types';
+import type { ScannedMedicine } from '../lib/scan';
 import { useStore } from '../store';
 import { Button, C, Card, Chip, Chips, Field, ICON, PickField, Problem, RoundButton, Screen, Switch, T } from '../ui';
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Accepts 1.5 and 1,5. */
 const number = (s: string) => Number(s.trim().replace(',', '.'));
-const Header = ({ title, onBack }: { title: string; onBack: () => void }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><RoundButton icon={ICON.back} label="Go back without saving" onPress={onBack} /><T accessibilityRole="header" size={25} weight={800} style={{ flex: 1 }}>{title}</T></View>;
+export const Header = ({ title, onBack }: { title: string; onBack: () => void }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><RoundButton icon={ICON.back} label="Go back without saving" onPress={onBack} /><T accessibilityRole="header" size={25} weight={800} style={{ flex: 1 }}>{title}</T></View>;
 
 const UNITS: [Unit, string][] = [['tablet', 'Tablet'], ['capsule', 'Capsule'], ['ml', 'Syrup (ml)'], ['drop', 'Drops'], ['injection', 'Injection']];
 const FOODS: [Food, string][] = [['after', 'After'], ['before', 'Before'], ['any', 'Any time']];
 
-export function MedicineForm({ med, close, saved }: { med?: Medicine; close: () => void; saved: () => void }) {
+type MedicineFormProps = { med?: Medicine; close: () => void; saved: () => void } | { med: ScannedMedicine; close: () => void; title: string; action: string; /** Gets the result instead of saving it. */ done: (m: Omit<Medicine, 'from'>) => void };
+export function MedicineForm({ med, close, ...rest }: MedicineFormProps) {
   const { change, permission, askPermission } = useStore();
   const [name, setName] = useState(med?.name ?? '');
-  const [amount, setAmount] = useState(String(med?.amount ?? 1));
+  const [amount, setAmount] = useState(med ? String(med.amount ?? '') : '1');
   const [unit, setUnit] = useState<Unit>(med?.unit ?? 'tablet');
   const [food, setFood] = useState<Food>(med?.food ?? 'after');
   const [times, setTimes] = useState(med?.times ?? ['08:00']);
@@ -27,19 +29,20 @@ export function MedicineForm({ med, close, saved }: { med?: Medicine; close: () 
   const [remind, setRemind] = useState(med?.remind ?? true);
   const [tried, setTried] = useState(false);
   const bad = {
-    name: !name.trim(), amount: !(number(amount) > 0), times: new Set(times).size !== times.length, days: certain && !days.length,
+    name: !name.trim(), amount: !(number(amount) > 0), times: !times.length || new Set(times).size !== times.length, days: certain && !days.length,
     stock: stock.trim() !== '' && !(number(stock) >= 0),
   };
   const save = () => {
     if (Object.values(bad).some(Boolean)) return setTried(true);
     const m = { id: med?.id ?? newId(), name: name.trim(), amount: number(amount), unit, food, times, days: certain && days.length < 7 ? [...days].sort() : null, stock: stock.trim() === '' ? null : number(stock), remind };
+    if ('done' in rest) return rest.done(m);
     change((d) => saveMedicine(d, m, Date.now()), `${m.name} saved`);
     if (remind && permission.alerts === 'ask') askPermission();
-    saved();
+    rest.saved();
   };
   return (
     <Screen>
-      <Header title={med ? 'Edit medicine' : 'Add medicine'} onBack={close} />
+      <Header title={'done' in rest ? rest.title : med ? 'Edit medicine' : 'Add medicine'} onBack={close} />
       <Field label="Medicine name" value={name} onChangeText={setName} placeholder="For example, Metformin 500 mg" autoCapitalize="words" autoCorrect={false} error={tried && bad.name && 'Enter the medicine name.'} />
       <Chips label="Type">{UNITS.map(([k, l]) => <Chip key={k} label={l} on={unit === k} onPress={() => setUnit(k)} />)}</Chips>
       <Field label="How much each time?" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" error={tried && bad.amount && 'Enter a number above 0.'} />
@@ -51,8 +54,8 @@ export function MedicineForm({ med, close, saved }: { med?: Medicine; close: () 
             {times.length > 1 ? <RoundButton icon={ICON.close} label={`Remove time ${i + 1}`} onPress={() => setTimes(times.filter((_, j) => j !== i))} /> : null}
           </View>
         ))}
-        <Button label="Add another time" onPress={() => setTimes([...times, ['20:00', '13:00', '08:00', '18:00', '22:00', '06:00', '11:00', '16:00'].find((t) => !times.includes(t)) ?? '00:00'])} />
-        {tried && bad.times ? <Problem>Use each time only once.</Problem> : null}
+        <Button label={times.length ? 'Add another time' : 'Add a time'} onPress={() => setTimes([...times, (times.length ? ['20:00', '13:00', '08:00', '18:00', '22:00', '06:00', '11:00', '16:00'] : ['08:00']).find((t) => !times.includes(t)) ?? '00:00'])} />
+        {tried && bad.times ? <Problem>{times.length ? 'Use each time only once.' : 'Add at least one time.'}</Problem> : null}
       </View>
       <Chips label="With food?">{FOODS.map(([k, l]) => <Chip key={k} label={l} on={food === k} onPress={() => setFood(k)} />)}</Chips>
       <View style={{ gap: 8 }}>
@@ -63,7 +66,7 @@ export function MedicineForm({ med, close, saved }: { med?: Medicine; close: () 
       <Field label="How many do you have left? (optional)" value={stock} onChangeText={setStock} keyboardType="decimal-pad" error={tried && bad.stock && 'Enter a number, or leave this empty.'} />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 }}><View style={{ flex: 1 }}><T size={17} weight={700}>Remind me</T><T color={C.soft}>Alert at each time above</T></View><Switch label="Remind me" on={remind} onPress={() => setRemind(!remind)} /></Card>
       {tried && Object.values(bad).some(Boolean) ? <Problem>Something above needs your attention.</Problem> : null}
-      <Button kind="main" label="Save medicine" onPress={save} />
+      <Button kind="main" label={'done' in rest ? rest.action : 'Save medicine'} onPress={save} />
     </Screen>
   );
 }
