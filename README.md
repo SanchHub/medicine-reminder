@@ -6,6 +6,16 @@ Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo
 
 ![The Today, Visits, Week and Medicines screens](docs/sanotick-screens.png)
 
+## Try it in a browser
+
+**https://sanchhub.github.io/medicine-reminder/** opens for anyone, with no account and nothing to install. It is the same app, with these differences:
+
+- Reminders ring only while the page is open. The phone app reminds you even when it is closed.
+- Medicines are saved only in that browser.
+- The prescription scan has no live AI. It shows the same steps with a made-up prescription and the answer Claude gave for it, because a public page must not hold an AI key.
+
+`.github/workflows/web.yml` tests the app and publishes this page after every change to `main`. The repository's Settings > Pages > Source must be set to "GitHub Actions".
+
 ## Try it on a phone
 
 **Android:** build the Android file (see Commands) and install it. Android asks you to allow installs from the app you opened it with.
@@ -51,6 +61,7 @@ A key can also go in a file named `.env.local`, as `ANTHROPIC_API_KEY=...`. Git 
 
 - `npm test`: rules for doses, supply, history and alerts, and the prescription scan
 - `npm run typecheck`
+- `npx expo export --platform web`: build the web version into `dist/`
 - `npx expo prebuild --platform android`, then `cd android && ./gradlew assembleRelease`: build the Android file
 
 ## Before the app stores

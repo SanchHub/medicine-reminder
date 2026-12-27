@@ -10,6 +10,8 @@ export const C = {
   red: '#CC1438', redInk: '#B00F2E', peach: '#FFE4DC', green: '#0A7A45', greenInk: '#0A6B3D', mint: '#DDF3E6',
   amber: '#FFEDCF', amberInk: '#864600', violet: '#E3DFFF', violetInk: '#43369B',
 };
+/** On a computer's wide screen, the web version stays as wide as a phone. */
+export const COLUMN: ViewStyle | null = Platform.OS === 'web' ? { width: '100%', maxWidth: 480, alignSelf: 'center' } : null;
 export const ICON = {
   pill: 'M8.5 20.5a5 5 0 0 1-5-5c0-1.3.5-2.6 1.5-3.5l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-3.5 1.5zM8.5 8.5l7 7',
   test: 'M9 3.5h6M10 3.5v6L4.8 18a1.8 1.8 0 0 0 1.5 2.5h11.4a1.8 1.8 0 0 0 1.5-2.5L14 9.5v-6M7.5 14.5h9',
@@ -84,7 +86,7 @@ export function PickField({ mode, value, onChange, label, min, tint }: { mode: '
   const pick = (d: Date) => onChange(mode === 'date' ? toDay(d) : toTime(d));
   const box = [s.input, { flex: 1, justifyContent: 'center' as const }, tint && { backgroundColor: C.peach }];
   if (Platform.OS === 'web')
-    return createElement('input', { type: mode, value, min, 'aria-label': label, onChange: (e: { target: { value: string } }) => e.target.value && onChange(e.target.value), style: { ...StyleSheet.flatten(box), fontFamily: 'Figtree_600SemiBold', minWidth: 0, boxSizing: 'border-box', borderStyle: 'solid' } });
+    return createElement('input', { type: mode, value, min, 'aria-label': label, onChange: (e: { target: { value: string } }) => e.target.value && onChange(e.target.value), style: { ...StyleSheet.flatten(box), fontFamily: 'Figtree_600SemiBold', minWidth: 0, padding: '0 14px', boxSizing: 'border-box', borderStyle: 'solid' } });
   const minimumDate = min ? toDate(min) : undefined;
   const press = () => (Platform.OS === 'android' ? DateTimePickerAndroid.open({ value: date, mode, minimumDate, onValueChange: (_e, d) => pick(d) }) : setOpen(true));
   const text = mode === 'date' ? shortDay(value) : clock(value);
@@ -111,7 +113,7 @@ export function Sheet({ title, detail, onClose, children }: { title: string; det
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }} accessibilityViewIsModal>
         <Pressable accessibilityLabel="Close" accessibilityRole="button" style={s.shade} onPress={onClose} />
-        <View style={[s.sheet, { maxHeight: '88%', paddingBottom: 0 }]}>
+        <View style={[s.sheet, COLUMN, { maxHeight: '88%', paddingBottom: 0 }]}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}><T accessibilityRole="header" size={24} weight={800}>{title}</T>{detail ? <T color={C.soft}>{detail}</T> : null}</View>
             <RoundButton icon={ICON.close} label="Close" onPress={onClose} />

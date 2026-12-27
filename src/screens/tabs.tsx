@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 import { addDays, clock, dayOf, longDay, monthYear, shortWeekday, toDate, weekday } from '../lib/dates';
 import { canScan } from '../lib/scanPhoto';
 import { byTime, daysLeft, doseText, quantity } from '../lib/schedule';
@@ -80,6 +80,7 @@ export function Today({ open }: { open: Open }) {
       {!empty && !doses.length ? <T color={C.soft}>No medicines today.</T> : null}
       <DoseGroups doses={doses} open={open.dose} />
       {soon.length ? <Section title="Coming up">{soon.map((v) => <VisitCard key={v.id} visit={v} open={open.visit} />)}</Section> : null}
+      {Platform.OS === 'web' ? <T size={14} color={C.soft}>This is the web version. Your medicines are saved only in this browser, and reminders ring only while this page is open.</T> : null}
     </Screen>
   );
 }

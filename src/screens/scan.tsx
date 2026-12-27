@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Pressable, View } from 'react-native';
 import { clock, shortWeekday } from '../lib/dates';
 import { isComplete, joined, missing, toDrafts, type Draft } from '../lib/scan';
-import { getPhoto, readPhoto, ScanProblem, type Photo } from '../lib/scanPhoto';
+import { getPhoto, readPhoto, sample, ScanProblem, type Photo } from '../lib/scanPhoto';
 import { doseText, saveMedicine } from '../lib/schedule';
 import { useStore } from '../store';
 import { Button, C, Card, Icon, ICON, Problem, Screen, T } from '../ui';
@@ -71,7 +71,7 @@ export function ScanForm({ close, saved, byHand }: { close: () => void; saved: (
   const read = async (p: Photo) => {
     setBusy(true); setProblem(null); setPhoto(p);
     try {
-      const drafts = toDrafts(await readPhoto(p), data.meds, newId);
+      const drafts = toDrafts(sample ? sample.answer : await readPhoto(p), data.meds, newId);
       if (!live.current) return;
       if (drafts?.length) { setItems(drafts.map((d) => ({ ...d, checked: false }))); setTried(false); }
       else setProblem(drafts ? 'No medicines were found in this photo. Try again in good light, with the whole paper in view.' : 'This does not look like a prescription. Try another photo.');
@@ -114,16 +114,29 @@ export function ScanForm({ close, saved, byHand }: { close: () => void; saved: (
       <Screen>
         <Header title="Check each medicine" onBack={close} />
         <T size={17}>AI can misread a prescription. Compare each medicine with the paper. If you are not sure, ask your doctor or pharmacist.</T>
+        {sample ? <Card style={{ padding: 16, backgroundColor: C.amber }}><T weight={600} color={C.amberInk}>Sample: a made-up prescription, and the answer Claude gave for it on {sample.readOn}. No AI is reading it now.</T></Card> : null}
         <PaperPhoto photo={photo} />
         <T color={C.soft}>Unless the paper gives a clock time, we use 8 AM for morning, 1 PM for afternoon, 6 PM for evening and 8 PM for night. You can change them.</T>
         {items.map((i) => <DraftCard key={i.med.id} item={i} toggle={() => setItems(items.map((x) => (x === i ? { ...x, checked: !x.checked } : x)))} edit={() => setEditing(i.med.id)} />)}
         {tried && !chosen.length ? <Problem>Mark at least one medicine as matching the paper.</Problem> : null}
         {chosen.length && left ? <T color={C.soft}>{left === 1 ? '1 medicine is not checked and will not be added.' : `${left} medicines are not checked and will not be added.`}</T> : null}
         <Button kind="main" label={chosen.length > 1 ? `Add ${chosen.length} medicines` : chosen.length ? 'Add 1 medicine' : 'Add medicines'} onPress={save} />
-        <Button kind="quiet" label="Scan again" onPress={() => { setItems(null); setPhoto(null); }} />
+        <Button kind="quiet" label={sample ? 'Start again' : 'Scan again'} onPress={() => { setItems(null); setPhoto(null); }} />
       </Screen>
     );
   }
+
+  if (sample)
+    return (
+      <Screen>
+        <Header title="Scan a prescription" onBack={close} />
+        <T size={17}>In the phone app, you take a photo of a prescription, and AI fills in your medicines and times. You check everything before it is added.</T>
+        <T size={17}>This web version has no live AI. It shows the same steps with a made-up prescription and the answer the AI gave for it.</T>
+        <PaperPhoto photo={sample.photo} />
+        <Button kind="main" label="Use this sample" onPress={() => read(sample!.photo)} />
+        <Button kind="quiet" label="Type a medicine in instead" onPress={byHand} />
+      </Screen>
+    );
 
   return (
     <Screen>
