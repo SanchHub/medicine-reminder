@@ -4,6 +4,8 @@
 
 Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo SDK 58, React Native, TypeScript). It reminds people to take their medicines, records whether each dose was taken, and reminds them of tests and appointments. Everything is stored on the phone. There is no account and no server.
 
+![The Today, Visits, Week and Medicines screens](docs/sanotick-screens.png)
+
 ## Try it on a phone
 
 **Android:** build the Android file (see Commands) and install it. Android asks you to allow installs from the app you opened it with.
