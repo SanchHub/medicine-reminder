@@ -12,7 +12,7 @@ Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo
 
 - Reminders ring only while the page is open. The phone app reminds you even when it is closed.
 - Medicines are saved only in that browser.
-- The prescription scan has no live AI. It shows the same steps with a made-up prescription and the answer Claude gave for it, because a public page must not hold an AI key.
+- The prescription scan shows everyone a made-up prescription and the answer Claude gave for it. People with the access code can scan their own photo, once the scanner below is set up.
 
 `.github/workflows/web.yml` tests the app and publishes this page after every change to `main`. The repository's Settings > Pages > Source must be set to "GitHub Actions".
 
@@ -56,6 +56,16 @@ A key can also go in a file named `.env.local`, as `ANTHROPIC_API_KEY=...`. Git 
 - `src/lib/scan.ts` checks the AI's answer and turns it into medicines to confirm.
 - An installed app does not offer the scan, because it has no computer to ask. For that, host `server/scan.mjs` online with sign-in and limits for each user, and build the app with `EXPO_PUBLIC_SCAN_URL` set to its address.
 - To try it, use [the made-up prescription](docs/sample-prescription.png).
+
+### The scanner on the web
+
+A public page must not hold an AI key, so `server/online.mjs` runs on Cloudflare Workers and keeps it. It asks for an access code, allows 40 scans a day for everyone together (`SCANS_PER_DAY` in `wrangler.jsonc`), and stops an address for an hour after 10 wrong codes. It does not store photos.
+
+1. In Cloudflare, under Workers & Pages, create an application from this GitHub repository. Keep the name `sanotick-scan` and the default deploy command.
+2. In its Settings, under Variables and Secrets, add two entries of the type Secret: `ANTHROPIC_API_KEY`, and `ACCESS_CODE` with at least 8 characters. Never put either in this repository. Use a key from its own Claude Console workspace with a monthly spend limit.
+3. Set `EXPO_PUBLIC_SCAN_URL` in `.github/workflows/web.yml` to the scanner's address. The address is not a secret.
+
+To change the code or stop scans, change or delete the secret.
 
 ## Commands
 
