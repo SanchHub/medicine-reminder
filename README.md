@@ -12,7 +12,7 @@ Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo
 
 - Reminders ring only while the page is open. The phone app reminds you even when it is closed.
 - Medicines are saved only in that browser.
-- The prescription scan shows everyone a made-up prescription and the answer Claude gave for it. People with the access code can scan their own photo, once the scanner below is set up.
+- The prescription scan shows everyone a made-up prescription and the answer Claude gave for it. Once the scanner below is set up, visitors can also scan their own photo.
 
 `.github/workflows/web.yml` tests the app and publishes this page after every change to `main`. The repository's Settings > Pages > Source must be set to "GitHub Actions".
 
@@ -59,13 +59,13 @@ A key can also go in a file named `.env.local`, as `ANTHROPIC_API_KEY=...`. Git 
 
 ### The scanner on the web
 
-A public page must not hold an AI key, so `server/online.mjs` runs on Cloudflare Workers and keeps it. It asks for an access code, allows 40 scans a day for everyone together (`SCANS_PER_DAY` in `wrangler.jsonc`), and stops an address for an hour after 10 wrong codes. It does not store photos.
+A public page must not hold an AI key, so `server/online.mjs` runs on Cloudflare Workers and keeps it. Anyone who opens the page can use it, so it allows 40 scans a day for everyone together and 10 from one internet address (`wrangler.jsonc`). People on the same Wi-Fi usually share an address. It does not store photos or addresses.
 
 1. In Cloudflare, under Workers & Pages, create an application from this GitHub repository. Keep the name `sanotick-scan` and the default deploy command.
-2. In its Settings, under Variables and Secrets, add two entries of the type Secret: `ANTHROPIC_API_KEY`, and `ACCESS_CODE` with at least 8 characters. Never put either in this repository. Use a key from its own Claude Console workspace with a monthly spend limit.
+2. In its Settings, under Variables and Secrets, add `ANTHROPIC_API_KEY` with the type Secret. Never put it in this repository. Use a key from its own Claude Console workspace with a monthly spend limit.
 3. Set `EXPO_PUBLIC_SCAN_URL` in `.github/workflows/web.yml` to the scanner's address. The address is not a secret.
 
-To change the code or stop scans, change or delete the secret.
+To stop scans, delete the secret.
 
 ## Commands
 
