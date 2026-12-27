@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { createElement, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { clock, shortDay, toDate, toDay, toTime } from './lib/dates';
 
 export const C = {
@@ -121,9 +121,31 @@ export function Sheet({ title, detail, onClose, children }: { title: string; det
     </Modal>
   );
 }
-export function Screen({ children }: { children: ReactNode }) {
+/** The app icon: a pill that makes a tick. */
+export function Logo({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 1024 1024" fill="none" strokeLinecap="round">
+      <Rect width={1024} height={1024} rx={230} fill={C.red} />
+      <Path d="M286 556L430 700" stroke="#FFC9BA" strokeWidth={168} />
+      <Path d="M430 700L750 380" stroke={C.red} strokeWidth={224} />
+      <Path d="M430 700L750 380" stroke="#FFFFFF" strokeWidth={168} />
+      <Path d="M530.6 480.6L649.4 599.4" stroke={C.red} strokeWidth={28} strokeLinecap="butt" />
+    </Svg>
+  );
+}
+export function Brand({ large }: { large?: boolean }) {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Sanotick" style={large ? { alignItems: 'center', gap: 16 } : { flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Logo size={large ? 112 : 36} />
+      <T size={large ? 40 : 22} weight={800} style={{ letterSpacing: large ? -1 : -0.4 }}>Sanotick</T>
+      {large ? <T size={18} weight={600} color={C.soft}>Take it. Tick it.</T> : null}
+    </View>
+  );
+}
+/** `brand` shows the logo at the top. Forms leave it out, to keep the way back first. */
+export function Screen({ children, brand }: { children: ReactNode; brand?: boolean }) {
   const insets = useSafeAreaInsets();
-  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 110, gap: 20 }}>{children}</ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 110, gap: 20 }}>{brand ? <Brand /> : null}{children}</ScrollView>;
 }
 
 const s = StyleSheet.create({

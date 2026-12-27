@@ -13,7 +13,7 @@ import { MedicineForm, VisitForm } from './src/screens/forms';
 import { AddSheet, DoseSheet, MedicineSheet, RemindersSheet, Ringing, VisitSheet } from './src/screens/sheets';
 import { Medicines, Today, Visits, Week } from './src/screens/tabs';
 import { StoreProvider, useStore } from './src/store';
-import { C, Icon, ICON, T } from './src/ui';
+import { Brand, C, Icon, ICON, T } from './src/ui';
 
 type Tab = 'today' | 'week' | 'visits' | 'meds';
 type Form = { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
@@ -86,7 +86,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <StoreProvider fallback={(problem) => <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: C.bg }}>{problem ? <T size={18}>{problem}</T> : null}</View>}><Main /></StoreProvider>
+      <StoreProvider fallback={(problem) => <View style={{ flex: 1, justifyContent: 'center', gap: 32, padding: 32, backgroundColor: C.bg }}><Brand large />{problem ? <T size={18} style={{ textAlign: 'center' }}>{problem}</T> : null}</View>}><Main /></StoreProvider>
     </SafeAreaProvider>
   );
 }

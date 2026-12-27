@@ -55,7 +55,7 @@ export function Today({ open }: { open: Open }) {
   const soon = data.visits.filter((v) => !v.done && v.date >= today && v.date <= addDays(today, 7)).sort(byTime).slice(0, 3);
   const empty = !data.meds.length && !data.visits.length && !doses.length;
   return (
-    <Screen>
+    <Screen brand>
       <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1 }}><T color={C.soft}>{longDay(today)}</T><H1>Today</H1></View><RoundButton icon={ICON.bell} label="Reminder settings" onPress={open.reminders} /></View>
       {problem ? <Card style={{ padding: 16, backgroundColor: C.amber }}><T weight={600}>{problem}</T></Card> : null}
       <AlertBanner />
@@ -97,7 +97,7 @@ export function Week({ open }: { open: Open }) {
   const visits = data.visits.filter((v) => v.date === day).sort(byTime);
   const count = (d: string) => { const ds = dosesOn(d); return ds.length ? `${ds.filter((x) => x.status === 'taken').length}/${ds.length}` : '–'; };
   return (
-    <Screen>
+    <Screen brand>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}><View style={{ flex: 1 }}><T color={C.soft}>{monthYear(day)}</T><H1>Week</H1></View><RoundButton icon={ICON.prev} label="Earlier week" onPress={() => move(1)} /><RoundButton icon={ICON.next} label="Later week" disabled={back === 0} onPress={() => move(-1)} /></View>
       <View style={{ flexDirection: 'row', gap: 4, marginHorizontal: -8 }}>
         {days.map((d) => {
@@ -124,7 +124,7 @@ export function Visits({ open }: { open: Open }) {
   const list = data.visits.filter((v) => kind === 'all' || v.kind === kind).sort(byTime);
   const coming = list.filter((v) => !v.done), done = list.filter((v) => v.done).reverse();
   return (
-    <Screen>
+    <Screen brand>
       <View><H1>Visits</H1><T color={C.soft}>Tests and doctor's appointments</T></View>
       <Chips>{([['all', 'All'], ['test', 'Tests'], ['appt', 'Appointments']] as const).map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</Chips>
       {coming.length ? coming.map((v) => <VisitCard key={v.id} visit={v} open={open.visit} />) : <Card style={{ padding: 20, gap: 4 }}><T size={18} weight={700}>Nothing coming up here</T><T color={C.soft}>Add a visit and we will remind you before it.</T></Card>}
@@ -142,7 +142,7 @@ export function Medicines({ open }: { open: Open }) {
   const { data } = useStore();
   const n = data.meds.length;
   return (
-    <Screen>
+    <Screen brand>
       <View><H1>Medicines</H1><T color={C.soft}>{n === 0 ? 'Nothing added yet' : n === 1 ? '1 medicine' : `${n} medicines`}</T></View>
       {data.meds.map((m) => <LinkCard key={m.id} icon={ICON.pill} tint={C.peach} ink={C.red} title={m.name} line={`${m.times.map(clock).join(', ')}${m.days ? ` on ${m.days.map(shortWeekday).join(', ')}` : ''}`} last={supplyText(m)} onPress={() => open.med(m)} />)}
       <Button kind="main" label="Add medicine" onPress={() => open.add('med')} />

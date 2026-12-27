@@ -114,9 +114,9 @@ export function Ringing({ refs }: { refs: DoseRef[] }) {
   const { data, now, take, snooze, skip, stopRinging } = useStore();
   const doses = refs.map((r) => findDose(data, r, now)).filter((d): d is Dose => !!d && d.status !== 'taken' && d.status !== 'skipped');
   const many = doses.length > 1, then = (f: () => void) => () => { f(); stopRinging(); };
-  if (!doses.length) return <Screen><H1>All done</H1><T size={17}>These medicines are already marked.</T><Button kind="main" label="Back to today" onPress={stopRinging} /></Screen>;
+  if (!doses.length) return <Screen brand><H1>All done</H1><T size={17}>These medicines are already marked.</T><Button kind="main" label="Back to today" onPress={stopRinging} /></Screen>;
   return (
-    <Screen>
+    <Screen brand>
       <View><T color={C.soft}>{longDay(doses[0].date)}, {clock(doses[0].time)}</T><H1>{many ? 'Time for your medicines' : 'Time for your medicine'}</H1></View>
       <Section title={many ? `${doses.length} to take` : 'Take now'}>
         {doses.map((d) => <Card key={d.key} style={{ padding: 18, gap: 10 }}><T size={24} weight={800}>{d.name}</T><T size={18}>{doseText(d)}</T>{many ? <Button label="I took this one" onPress={() => take([d])} /> : null}</Card>)}
