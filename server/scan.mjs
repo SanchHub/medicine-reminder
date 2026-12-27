@@ -48,16 +48,16 @@ const SCHEMA = object({
   })),
 });
 
-class ScanError extends Error {
+export class ScanError extends Error {
   constructor(code, detail) { super(detail); this.code = code; }
 }
 
 /** Send one JPEG to Claude and return what it read. */
-export async function readPrescription(image) {
+export async function readPrescription(image, options) {
   let reply;
   try {
-    // Finds ANTHROPIC_API_KEY, or the sign-in made by `ant auth login`.
-    const client = new Anthropic({ timeout: TIMEOUT, maxRetries: 0 });
+    // Without a key in the options, finds ANTHROPIC_API_KEY or the sign-in made by `ant auth login`.
+    const client = new Anthropic({ timeout: TIMEOUT, maxRetries: 0, ...options });
     reply = await client.beta.messages.create({
       model: MODEL,
       max_tokens: 12_000,
@@ -98,7 +98,7 @@ async function body(req) {
 }
 
 /** Handles POST /scan with { image: <base64 JPEG> }. Photos are not stored or logged. */
-export function scanRoute(read = readPrescription) {
+export function scanRoute(read = (image) => readPrescription(image)) {
   let recent = [];
   return async (req, res) => {
     const send = (status, value) => {

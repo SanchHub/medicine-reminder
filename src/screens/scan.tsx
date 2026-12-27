@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Pressable, View } from 'react-native';
 import { clock, shortWeekday } from '../lib/dates';
 import { isComplete, joined, missing, toDrafts, type Draft } from '../lib/scan';
-import { getPhoto, readPhoto, sample, ScanProblem, type Photo } from '../lib/scanPhoto';
+import { canScanWithCode, getPhoto, readPhoto, sample, ScanProblem, type Photo } from '../lib/scanPhoto';
 import { doseText, saveMedicine } from '../lib/schedule';
 import { useStore } from '../store';
-import { Button, C, Card, Icon, ICON, Problem, Screen, T } from '../ui';
+import { Button, C, Card, Field, H2, Icon, ICON, Problem, Screen, T } from '../ui';
 import { Header, MedicineForm, newId } from './forms';
 
 type Item = Draft & { checked: boolean };
@@ -60,6 +60,10 @@ export function ScanForm({ close, saved, byHand }: { close: () => void; saved: (
   const [problem, setProblem] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeMissing, setCodeMissing] = useState(false);
+  /** Whether the medicines come from the sample, and not from the person's own photo. */
+  const [isSample, setIsSample] = useState(false);
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   useEffect(() => {
@@ -68,10 +72,10 @@ export function ScanForm({ close, saved, byHand }: { close: () => void; saved: (
     return () => sub.remove();
   }, [editing]);
 
-  const read = async (p: Photo) => {
-    setBusy(true); setProblem(null); setPhoto(p);
+  const read = async (p: Photo, saved?: typeof sample) => {
+    setBusy(true); setProblem(null); setPhoto(p); setIsSample(!!saved);
     try {
-      const drafts = toDrafts(sample ? sample.answer : await readPhoto(p), data.meds, newId);
+      const drafts = toDrafts(saved ? saved.answer : await readPhoto(p, code), data.meds, newId);
       if (!live.current) return;
       if (drafts?.length) { setItems(drafts.map((d) => ({ ...d, checked: false }))); setTried(false); }
       else setProblem(drafts ? 'No medicines were found in this photo. Try again in good light, with the whole paper in view.' : 'This does not look like a prescription. Try another photo.');
@@ -114,29 +118,42 @@ export function ScanForm({ close, saved, byHand }: { close: () => void; saved: (
       <Screen>
         <Header title="Check each medicine" onBack={close} />
         <T size={17}>AI can misread a prescription. Compare each medicine with the paper. If you are not sure, ask your doctor or pharmacist.</T>
-        {sample ? <Card style={{ padding: 16, backgroundColor: C.amber }}><T weight={600} color={C.amberInk}>Sample: a made-up prescription, and the answer Claude gave for it on {sample.readOn}. No AI is reading it now.</T></Card> : null}
+        {isSample && sample ? <Card style={{ padding: 16, backgroundColor: C.amber }}><T weight={600} color={C.amberInk}>Sample: a made-up prescription, and the answer Claude gave for it on {sample.readOn}. No AI is reading it now.</T></Card> : null}
         <PaperPhoto photo={photo} />
         <T color={C.soft}>Unless the paper gives a clock time, we use 8 AM for morning, 1 PM for afternoon, 6 PM for evening and 8 PM for night. You can change them.</T>
         {items.map((i) => <DraftCard key={i.med.id} item={i} toggle={() => setItems(items.map((x) => (x === i ? { ...x, checked: !x.checked } : x)))} edit={() => setEditing(i.med.id)} />)}
         {tried && !chosen.length ? <Problem>Mark at least one medicine as matching the paper.</Problem> : null}
         {chosen.length && left ? <T color={C.soft}>{left === 1 ? '1 medicine is not checked and will not be added.' : `${left} medicines are not checked and will not be added.`}</T> : null}
         <Button kind="main" label={chosen.length > 1 ? `Add ${chosen.length} medicines` : chosen.length ? 'Add 1 medicine' : 'Add medicines'} onPress={save} />
-        <Button kind="quiet" label={sample ? 'Start again' : 'Scan again'} onPress={() => { setItems(null); setPhoto(null); }} />
+        <Button kind="quiet" label={isSample ? 'Start again' : 'Scan again'} onPress={() => { setItems(null); setPhoto(null); }} />
       </Screen>
     );
   }
 
-  if (sample)
+  if (sample) {
+    const withCode = (then: () => void) => () => { setCodeMissing(!code.trim()); if (code.trim()) then(); };
     return (
       <Screen>
         <Header title="Scan a prescription" onBack={close} />
-        <T size={17}>In the phone app, you take a photo of a prescription, and AI fills in your medicines and times. You check everything before it is added.</T>
-        <T size={17}>This web version has no live AI. It shows the same steps with a made-up prescription and the answer the AI gave for it.</T>
+        <T size={17}>{canScanWithCode ? 'AI reads a photo of a prescription and fills in the medicines and times. You check everything before it is added.' : 'In the phone app, you take a photo of a prescription, and AI fills in your medicines and times. You check everything before it is added.'}</T>
+        {canScanWithCode ? <H2>Try the sample</H2> : null}
+        <T size={17}>{canScanWithCode ? 'A made-up prescription, with the answer the AI gave for it earlier. No code needed.' : 'This web version has no live AI. It shows the same steps with a made-up prescription and the answer the AI gave for it.'}</T>
         <PaperPhoto photo={sample.photo} />
-        <Button kind="main" label="Use this sample" onPress={() => read(sample!.photo)} />
+        <Button kind="main" label="Use this sample" onPress={() => read(sample!.photo, sample)} />
+        {canScanWithCode ? (
+          <Card style={{ padding: 16, gap: 14 }}>
+            <View style={{ gap: 4 }}><H2>Scan your own</H2><T>For people who were given an access code. The AI reads your photo live.</T></View>
+            <Field label="Access code" value={code} onChangeText={(c) => { setCode(c); setCodeMissing(false); }} autoCapitalize="none" autoCorrect={false} autoComplete="off" error={codeMissing && 'Enter the access code first.'} />
+            <T color={C.soft}>Please use a made-up prescription, or cover names and addresses. Your photo goes over the internet to Claude, an AI service made by Anthropic, which may keep it for up to 30 days. Sanotick does not keep it.</T>
+            {problem ? <Problem>{problem}</Problem> : null}
+            <Button kind="main" label="Choose a photo" onPress={withCode(() => start('library'))} />
+            {problem && photo && !isSample ? <Button label="Try the same photo again" onPress={withCode(() => read(photo))} /> : null}
+          </Card>
+        ) : null}
         <Button kind="quiet" label="Type a medicine in instead" onPress={byHand} />
       </Screen>
     );
+  }
 
   return (
     <Screen>
