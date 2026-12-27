@@ -27,6 +27,7 @@ const PROBLEM = {
   photo: 'This photo could not be used. Try another one.',
   failed: 'The prescription could not be read. Try again, or add the medicines yourself.',
   offline: 'The scanner could not be reached. Check your internet connection and try again.',
+  noScanner: 'The scanner is not running. If you run Sanotick from a computer, restart it there, then try again.',
   camera: 'Sanotick is not allowed to use the camera. Allow it in your phone’s settings, or choose a photo.',
 };
 /** An error whose message can be shown to the person. */
@@ -57,8 +58,10 @@ export async function readPhoto(photo: Photo): Promise<unknown> {
   try {
     const res = await fetch(scanUrl!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: image.replace(/^data:[^,]*,/, '') }), signal: stop.signal });
     const answer = await res.json().catch(() => null);
-    if (res.ok && answer) return answer;
-    const code = answer?.error;
+    // A server without the scanner, such as one started before it was added, answers with a web page.
+    if (!answer) throw new ScanProblem('noScanner');
+    if (res.ok) return answer;
+    const code = answer.error;
     throw new ScanProblem(code === 'setup' || code === 'busy' || code === 'photo' ? code : 'failed');
   } catch (e) {
     throw e instanceof ScanProblem ? e : new ScanProblem('offline');
