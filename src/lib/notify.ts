@@ -1,19 +1,18 @@
+// The phone's alerts. The web version is notify.web.ts, and has the same exports.
 import { isRunningInExpoGo } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { planAlerts, type PlannedAlert } from './plan';
+import { isLoud, planAlerts, type PlannedAlert } from './plan';
 import type { Data, DoseRef } from './types';
 
 const DOSE_CHANNEL = 'medicines', LOUD_CHANNEL = 'medicines-loud', VISIT_CHANNEL = 'visits', ONE = 'dose', MANY = 'doses';
 export const TAKEN = 'taken', LATER = 'later';
-const native = Platform.OS !== 'web';
 /** iPhones keep at most 64 waiting alerts. */
 const LIMIT = Platform.OS === 'ios' ? 60 : 200;
 /** Expo Go cannot play the app's own sound, so there it rings more often instead. */
-export const ownSound = native && !isRunningInExpoGo();
+export const ownSound = !isRunningInExpoGo();
 export const RING_AGAIN = ownSound ? 2 : 4;
 const ALARM = 'dose_alarm.wav';
-export const isLoud = (data: Data) => data.loud !== false;
 /** In Expo Go, the iPhone's ringtone and its usual alert sound take turns. */
 const soundFor = (loud: boolean, ring: number) => (!loud ? 'default' : ownSound ? ALARM : Platform.OS === 'ios' && ring % 2 === 0 ? 'defaultRingtone' : 'default');
 
@@ -21,7 +20,6 @@ export type Permission = { alerts: 'on' | 'off' | 'ask'; exact: boolean };
 type Payload = { mr: true; kind: PlannedAlert['kind'] | 'test'; doses: DoseRef[] };
 
 export async function setUp() {
-  if (!native) return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
   });
@@ -46,14 +44,13 @@ export async function setUp() {
 }
 
 export async function getPermission(): Promise<Permission> {
-  if (!native) return { alerts: 'off', exact: true };
   const p = await Notifications.getPermissionsAsync();
   const granted = p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
   const exact = Platform.OS === 'android' ? (await Notifications.getExactAlarmPermissionsAsync()).granted : true;
   return { alerts: granted ? 'on' : p.canAskAgain ? 'ask' : 'off', exact };
 }
 export async function askPermission(): Promise<Permission> {
-  if (native) await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
   return getPermission();
 }
 export async function askExact() {
@@ -77,7 +74,6 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Make the phone's waiting alerts match the plan. Runs one at a time, in order. */
 export function syncAlerts(data: Data, exact: boolean): Promise<void> {
   const run = async () => {
-    if (!native) return;
     const loud = isLoud(data);
     const want = new Map(planAlerts(data, Date.now(), LIMIT, loud ? RING_AGAIN : 0).map((a) => [`${a.id}${exact ? 'x' : ''}${loud ? 'l' : ''}`, a]));
     const waiting = await Notifications.getAllScheduledNotificationsAsync();
@@ -105,7 +101,6 @@ async function clearHandled(data: Data) {
 }
 
 export async function sendTest(loud: boolean) {
-  if (!native) return;
   await Notifications.scheduleNotificationAsync(
     request('test', { at: Date.now() + 10_000, title: 'This is a test reminder', body: 'Your medicine reminders will look and sound like this.', kind: 'test', ring: 0, doses: [] }, loud),
   );
@@ -115,10 +110,11 @@ function payloadOf(r: Notifications.NotificationRequest): Payload | null {
   const d = r.content.data as Partial<Payload> | undefined;
   return d?.mr && Array.isArray(d.doses) ? (d as Payload) : null;
 }
-export type Tap = { action: 'taken' | 'later' | 'open'; kind: Payload['kind']; doses: DoseRef[] };
+export type Tap = { action: 'taken' | 'later' | 'open'; kind: Payload['kind']; doses: DoseRef[]; /** Words to show in the app. Only the web version needs them. */ text?: string };
+/** Stops the alarm sound. A phone does that itself, so only the web version has to. */
+export function silence() {}
 /** Calls back for each tapped alert, including the one that launched the app. */
 export function onTap(handle: (t: Tap) => void): () => void {
-  if (!native) return () => {};
   let last = '';
   const take = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;

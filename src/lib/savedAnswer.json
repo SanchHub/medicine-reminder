@@ -1,0 +1,98 @@
+{
+ "is_prescription": true,
+ "medicines": [
+  {
+   "name": "Metformin 500 mg",
+   "written": "Tab. Metformin 500 mg 1 - 0 - 1 after food x 30 days",
+   "unit": "tablet",
+   "doses": [
+    {
+     "when": "morning",
+     "amount": 1
+    },
+    {
+     "when": "night",
+     "amount": 1
+    }
+   ],
+   "food": "after",
+   "repeat": "daily",
+   "weekdays": [],
+   "as_needed": false,
+   "duration": "30 days",
+   "unsure": []
+  },
+  {
+   "name": "Amlodipine 5 mg",
+   "written": "Tab. Amlodipine 5 mg 1 tab. once daily, morning x 30 days",
+   "unit": "tablet",
+   "doses": [
+    {
+     "when": "morning",
+     "amount": 1
+    }
+   ],
+   "food": "any",
+   "repeat": "daily",
+   "weekdays": [],
+   "as_needed": false,
+   "duration": "30 days",
+   "unsure": []
+  },
+  {
+   "name": "Omeprazole 20 mg",
+   "written": "Cap. Omeprazole 20 mg 1 cap. before breakfast, 7:30 am x 14 days",
+   "unit": "capsule",
+   "doses": [
+    {
+     "when": "07:30",
+     "amount": 1
+    }
+   ],
+   "food": "before",
+   "repeat": "daily",
+   "weekdays": [],
+   "as_needed": false,
+   "duration": "14 days",
+   "unsure": []
+  },
+  {
+   "name": "Cough syrup",
+   "written": "Syp. Cough syrup 10 ml at night x 5 days",
+   "unit": "ml",
+   "doses": [
+    {
+     "when": "night",
+     "amount": 10
+    }
+   ],
+   "food": "any",
+   "repeat": "daily",
+   "weekdays": [],
+   "as_needed": false,
+   "duration": "5 days",
+   "unsure": []
+  },
+  {
+   "name": "Vitamin D3 60,000 IU",
+   "written": "Tab. Vitamin D3 60,000 IU 1 tab. every Sunday, after lunch",
+   "unit": "tablet",
+   "doses": [
+    {
+     "when": "afternoon",
+     "amount": 1
+    }
+   ],
+   "food": "after",
+   "repeat": "weekdays",
+   "weekdays": [
+    0
+   ],
+   "as_needed": false,
+   "duration": null,
+   "unsure": [
+    "times"
+   ]
+  }
+ ]
+}

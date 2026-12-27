@@ -14,7 +14,7 @@ import { ScanForm } from './src/screens/scan';
 import { AddSheet, DoseSheet, MedicineSheet, RemindersSheet, Ringing, VisitSheet } from './src/screens/sheets';
 import { Medicines, Today, Visits, Week } from './src/screens/tabs';
 import { StoreProvider, useStore } from './src/store';
-import { Brand, C, Icon, ICON, T } from './src/ui';
+import { Brand, C, COLUMN, Icon, ICON, T } from './src/ui';
 
 type Tab = 'today' | 'week' | 'visits' | 'meds';
 type Form = { kind: 'scan' } | { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
@@ -52,7 +52,7 @@ function Main() {
     return <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(t)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, gap: 2 }}><Icon d={icon} size={26} color={color} /><T size={14} weight={600} color={color} maxFontSizeMultiplier={1.15}>{label}</T></Pressable>;
   };
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={[{ flex: 1, backgroundColor: C.bg }, COLUMN]}>
       <View style={{ flex: 1 }}>
         {ringing ? <Ringing refs={ringing} />
           : form?.kind === 'med' ? <MedicineForm med={form.med} close={() => setForm(null)} saved={() => { setForm(null); setTab('meds'); }} />

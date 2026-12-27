@@ -102,6 +102,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
       const t = Date.now(), d = closeDays(current.current!, t);
       const found = tap.doses.map((r) => findDose(d, r, t)).filter((x): x is Dose => !!x);
       const open = found.filter((x) => x.status !== 'taken' && x.status !== 'skipped');
+      if (tap.text) setToast({ text: tap.text, undo: null });
       if (tap.action === 'taken') take(open);
       else if (tap.action === 'later') snooze(open);
       else if (open.length) { setNow(t); setRinging(open.map(({ date, key }) => ({ date, key }))); }
@@ -132,7 +133,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     undo: () => { if (toast?.undo) commit(toast.undo); setToast(null); },
     clearMark: (dose) => change((d) => markDose(d, dose, null), 'Mark removed'),
     dosesOn: (day) => dosesOn(data, day, now),
-    stopRinging: () => setRinging(null),
+    stopRinging: () => { notify.silence(); setRinging(null); },
     askPermission: async () => setPermission(await notify.askPermission()),
     askExact: async () => { await notify.askExact(); setPermission(await notify.getPermission()); },
   }, [data, now, permission, toast, ringing, problem, change, take, skip, snooze, commit]);

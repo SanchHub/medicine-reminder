@@ -35,6 +35,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
+    "experiments": {
+      "baseUrl": "/medicine-reminder"
+    },
     "plugins": [
       "expo-font",
       "expo-status-bar",

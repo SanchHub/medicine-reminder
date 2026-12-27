@@ -91,4 +91,5 @@ export function planAlerts(data: Data, now: number, limit: number, again = 0): P
   return out.sort((a, b) => a.at - b.at);
 }
 
+export const isLoud = (data: Data) => data.loud !== false;
 export const nextAlert = (data: Data, now: number) => planAlerts(data, now, 200).find((a) => a.kind !== 'refresh');

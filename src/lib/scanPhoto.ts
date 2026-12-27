@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
+import { savedScan, type Photo } from './savedScan';
+export type { Photo };
 
 /** Long enough for small handwriting, small enough to send quickly. */
 const LONG_SIDE = 2000;
@@ -19,7 +21,9 @@ function findScanUrl(): string | null {
   return host ? `http://${host}/scan` : null;
 }
 const scanUrl = findScanUrl();
-export const canScan = scanUrl !== null;
+/** The published web page has no scanner, so it shows a made-up prescription and the answer the AI gave for it. */
+export const sample = scanUrl ? null : savedScan;
+export const canScan = !!(scanUrl || sample);
 
 const PROBLEM = {
   setup: 'The AI service is not set up on the computer that runs the app.',
@@ -35,7 +39,6 @@ export class ScanProblem extends Error {
   constructor(code: keyof typeof PROBLEM) { super(PROBLEM[code]); }
 }
 
-export type Photo = { uri: string; width: number; height: number };
 /** Returns null if the person closed the camera or the photo list. */
 export async function getPhoto(from: 'camera' | 'library'): Promise<Photo | null> {
   if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new ScanProblem('camera');
