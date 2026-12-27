@@ -1,0 +1,66 @@
+import Constants from 'expo-constants';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
+
+/** Long enough for small handwriting, small enough to send quickly. */
+const LONG_SIDE = 2000;
+const TIMEOUT = 58_000;
+
+/**
+ * Where photos are read. While the app runs from a computer, that computer does it (metro.config.js).
+ * An installed app needs EXPO_PUBLIC_SCAN_URL when it is built; without it, scanning is not offered.
+ */
+function findScanUrl(): string | null {
+  if (process.env.EXPO_PUBLIC_SCAN_URL) return process.env.EXPO_PUBLIC_SCAN_URL;
+  if (!__DEV__) return null;
+  if (Platform.OS === 'web') return '/scan';
+  const host = Constants.expoConfig?.hostUri?.split('/')[0];
+  return host ? `http://${host}/scan` : null;
+}
+const scanUrl = findScanUrl();
+export const canScan = scanUrl !== null;
+
+const PROBLEM = {
+  setup: 'The AI service is not set up on the computer that runs the app.',
+  busy: 'The AI service is busy. Wait a minute and try again.',
+  photo: 'This photo could not be used. Try another one.',
+  failed: 'The prescription could not be read. Try again, or add the medicines yourself.',
+  offline: 'The scanner could not be reached. Check your internet connection and try again.',
+  camera: 'Sanotick is not allowed to use the camera. Allow it in your phone’s settings, or choose a photo.',
+};
+/** An error whose message can be shown to the person. */
+export class ScanProblem extends Error {
+  constructor(code: keyof typeof PROBLEM) { super(PROBLEM[code]); }
+}
+
+export type Photo = { uri: string; width: number; height: number };
+/** Returns null if the person closed the camera or the photo list. */
+export async function getPhoto(from: 'camera' | 'library'): Promise<Photo | null> {
+  if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new ScanProblem('camera');
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+  const picked = await (from === 'camera' ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options));
+  return picked.canceled ? null : picked.assets[0];
+}
+
+/** Send the photo to be read, and return the AI's answer as it came. */
+export async function readPhoto(photo: Photo): Promise<unknown> {
+  let image: string | undefined;
+  try {
+    const work = ImageManipulator.manipulate(photo.uri);
+    if (Math.max(photo.width, photo.height) > LONG_SIDE) work.resize(photo.width > photo.height ? { width: LONG_SIDE } : { height: LONG_SIDE });
+    image = (await (await work.renderAsync()).saveAsync({ base64: true, compress: 0.8, format: SaveFormat.JPEG })).base64;
+  } catch {}
+  if (!image) throw new ScanProblem('photo');
+
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT);
+  try {
+    const res = await fetch(scanUrl!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: image.replace(/^data:[^,]*,/, '') }), signal: stop.signal });
+    const answer = await res.json().catch(() => null);
+    if (res.ok && answer) return answer;
+    const code = answer?.error;
+    throw new ScanProblem(code === 'setup' || code === 'busy' || code === 'photo' ? code : 'failed');
+  } catch (e) {
+    throw e instanceof ScanProblem ? e : new ScanProblem('offline');
+  } finally { clearTimeout(timer); }
+}

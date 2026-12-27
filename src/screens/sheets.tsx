@@ -3,6 +3,7 @@ import { Linking, Platform, View } from 'react-native';
 import { clock, dayOf, longDay, relativeDay, shortWeekday } from '../lib/dates';
 import { isLoud, ownSound, RING_AGAIN, sendTest } from '../lib/notify';
 import { nextAlert } from '../lib/plan';
+import { canScan } from '../lib/scanPhoto';
 import { doseText, findDose } from '../lib/schedule';
 import type { Dose, DoseRef, Medicine, Visit } from '../lib/types';
 import { LinkCard, visitWhen } from '../rows';
@@ -10,9 +11,10 @@ import { useStore } from '../store';
 import { Button, C, Card, H1, ICON, Screen, Section, Sheet, Switch, T } from '../ui';
 import { AlertBanner, supplyText } from './tabs';
 
-export function AddSheet({ close, add }: { close: () => void; add: (k: 'med' | 'test' | 'appt') => void }) {
+export function AddSheet({ close, add }: { close: () => void; add: (k: 'scan' | 'med' | 'test' | 'appt') => void }) {
   return (
     <Sheet title="What do you want to add?" detail="We will remind you when it is time." onClose={close}>
+      {canScan ? <LinkCard icon={ICON.camera} tint={C.peach} ink={C.red} title="Scan a prescription" line="AI fills it in, you check it" onPress={() => add('scan')} /> : null}
       <LinkCard icon={ICON.pill} tint={C.peach} ink={C.red} title="Medicine" line="Tablets, syrup, drops, injections" onPress={() => add('med')} />
       <LinkCard icon={ICON.test} tint={C.violet} ink={C.violetInk} title="Test" line="Blood work, scans, check-ups" onPress={() => add('test')} />
       <LinkCard icon={ICON.appt} tint={C.violet} ink={C.violetInk} title="Appointment" line="Doctor or clinic visits" onPress={() => add('appt')} />
