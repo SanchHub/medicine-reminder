@@ -1,6 +1,8 @@
-# Medicine Reminder
+# Sanotick
 
-An app for iPhone and Android, from one code base (Expo SDK 58, React Native, TypeScript). It reminds people to take their medicines, records whether each dose was taken, and reminds them of tests and appointments. Everything is stored on the phone. There is no account and no server.
+![Sanotick: Take it. Tick it.](docs/sanotick-logo.png)
+
+Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo SDK 58, React Native, TypeScript). It reminds people to take their medicines, records whether each dose was taken, and reminds them of tests and appointments. Everything is stored on the phone. There is no account and no server.
 
 ## Try it on a phone
 
@@ -33,7 +35,8 @@ For an app that stays on the iPhone without the Mac, use TestFlight, which needs
 
 ## Before the app stores
 
-- Choose the final app name and id in `app.json` (`com.medicinereminder.app` is a placeholder). The id cannot change after release.
+- The app id is `com.sanotick.app`. It cannot change after release, so check the name in the trademark registers first.
+- Keep `slug` in `app.json` as `medicine-reminder`. Expo Go stores saved medicines under it, so changing it makes the app start empty there.
 - Sign with your own key. The test build uses the shared debug key.
 - Consider Apple's time-sensitive notification entitlement, so that reminders can come through Focus.
 - Write a privacy policy. Both stores require one, and this app holds health information.
