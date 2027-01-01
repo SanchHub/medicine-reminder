@@ -6,9 +6,10 @@ import { byTime, daysLeft, doseText, quantity } from '../lib/schedule';
 import type { Dose, Medicine, Visit } from '../lib/types';
 import { DoseGroups, LinkCard, VisitCard } from '../rows';
 import { useStore } from '../store';
+import { RelativeCard } from './relative';
 import { Button, C, Card, Chip, Chips, H1, H2, ICON, RoundButton, Screen, Section, T } from '../ui';
 
-type Open = { dose: (d: Dose) => void; visit: (v: Visit) => void; med: (m: Medicine) => void; add: (kind: 'scan' | 'med' | 'test' | 'appt') => void; reminders: () => void };
+type Open = { dose: (d: Dose) => void; visit: (v: Visit) => void; med: (m: Medicine) => void; add: (kind: 'scan' | 'med' | 'test' | 'appt') => void; reminders: () => void; relative: () => void };
 
 export function AlertBanner() {
   const { permission, data, askPermission, askExact } = useStore();
@@ -150,6 +151,7 @@ export function Medicines({ open }: { open: Open }) {
       {data.meds.map((m) => <LinkCard key={m.id} icon={ICON.pill} tint={C.peach} ink={C.red} title={m.name} line={`${m.times.map(clock).join(', ')}${m.days ? ` on ${m.days.map(shortWeekday).join(', ')}` : ''}`} last={supplyText(m)} onPress={() => open.med(m)} />)}
       <Button kind="main" label="Add medicine" onPress={() => open.add('med')} />
       {canScan ? <Button label="Scan a prescription" onPress={() => open.add('scan')} /> : null}
+      <RelativeCard open={open.relative} />
     </Screen>
   );
 }

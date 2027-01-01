@@ -9,6 +9,7 @@ import type { Dose, DoseRef, Medicine, Visit } from '../lib/types';
 import { LinkCard, visitWhen } from '../rows';
 import { useStore } from '../store';
 import { Button, C, Card, H1, ICON, Screen, Section, Sheet, Switch, T } from '../ui';
+import { RelativeCard } from './relative';
 import { AlertBanner, supplyText } from './tabs';
 
 export function AddSheet({ close, add }: { close: () => void; add: (k: 'scan' | 'med' | 'test' | 'appt') => void }) {
@@ -91,7 +92,7 @@ export function VisitSheet({ visit: v, close, edit }: { visit: Visit; close: () 
 
 const web = Platform.OS === 'web';
 /** Whether reminders work on this phone, and a way to try one. */
-export function RemindersSheet({ close }: { close: () => void }) {
+export function RemindersSheet({ close, relative }: { close: () => void; relative: () => void }) {
   const { data, now, permission, change } = useStore();
   const loud = isLoud(data);
   const [sent, setSent] = useState(false);
@@ -107,6 +108,7 @@ export function RemindersSheet({ close }: { close: () => void }) {
       </Card>
       {loud ? <T color={C.soft}>{web ? 'Keep the sound on, on this computer or phone.' : Platform.OS === 'ios' ? 'To make it louder, open the iPhone’s Settings, then Sounds & Haptics, and raise the ringtone volume. Keep Silent Mode off.' : 'It follows your phone’s alarm volume, not the ringer volume.'}</T> : null}
       <T size={17}>We remind you when a dose is due, and once more after 30 minutes if it is not marked. {web ? 'In this web version, that works only while this page is open. The phone app reminds you even when it is closed.' : 'Reminders work without internet.'}</T>
+      <RelativeCard open={relative} />
       {web ? <Button label="Play the alarm" onPress={() => sendTest(loud)} /> : on ? <Button label={sent ? 'Sent. It comes in 10 seconds' : 'Send a test reminder'} onPress={() => { setSent(true); sendTest(loud).catch(() => setSent(false)); setTimeout(() => setSent(false), 12_000); }} /> : null}
       {web ? null : <Button kind="quiet" label="Open phone settings" onPress={() => Linking.openSettings()} />}
     </Sheet>

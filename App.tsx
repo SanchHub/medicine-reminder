@@ -10,6 +10,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { findDose } from './src/lib/schedule';
 import type { DoseRef, Medicine, Visit } from './src/lib/types';
 import { MedicineForm, VisitForm } from './src/screens/forms';
+import { AccountProvider } from './src/account';
+import { RelativeForm } from './src/screens/relative';
 import { ScanForm } from './src/screens/scan';
 import { AddSheet, DoseSheet, MedicineSheet, RemindersSheet, Ringing, VisitSheet } from './src/screens/sheets';
 import { Medicines, Today, Visits, Week } from './src/screens/tabs';
@@ -17,7 +19,7 @@ import { StoreProvider, useStore } from './src/store';
 import { Brand, C, COLUMN, Icon, ICON, T } from './src/ui';
 
 type Tab = 'today' | 'week' | 'visits' | 'meds';
-type Form = { kind: 'scan' } | { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
+type Form = { kind: 'scan' } | { kind: 'relative' } | { kind: 'med'; med?: Medicine } | { kind: 'test' | 'appt'; visit?: Visit };
 type Open = { kind: 'add' } | { kind: 'reminders' } | { kind: 'dose'; ref: DoseRef } | { kind: 'med' | 'visit'; id: string };
 
 function Main() {
@@ -41,7 +43,7 @@ function Main() {
 
   const open = {
     dose: (d: DoseRef) => setSheet({ kind: 'dose', ref: { date: d.date, key: d.key } }), visit: (v: Visit) => setSheet({ kind: 'visit', id: v.id }), med: (m: Medicine) => setSheet({ kind: 'med', id: m.id }),
-    add: (kind: 'scan' | 'med' | 'test' | 'appt') => openForm({ kind }), reminders: () => setSheet({ kind: 'reminders' }),
+    add: (kind: 'scan' | 'med' | 'test' | 'appt') => openForm({ kind }), reminders: () => setSheet({ kind: 'reminders' }), relative: () => openForm({ kind: 'relative' }),
   };
   const dose = sheet?.kind === 'dose' ? findDose(data, sheet.ref, now) : undefined;
   const med = sheet?.kind === 'med' ? data.meds.find((m) => m.id === sheet.id) : undefined;
@@ -57,6 +59,7 @@ function Main() {
         {ringing ? <Ringing refs={ringing} />
           : form?.kind === 'med' ? <MedicineForm med={form.med} close={() => setForm(null)} saved={() => { setForm(null); setTab('meds'); }} />
           : form?.kind === 'scan' ? <ScanForm close={() => setForm(null)} saved={() => { setForm(null); setTab('meds'); }} byHand={() => setForm({ kind: 'med' })} />
+          : form?.kind === 'relative' ? <RelativeForm close={() => setForm(null)} />
           : form ? <VisitForm kind={form.kind} visit={form.visit} close={() => setForm(null)} saved={() => { setForm(null); setTab('visits'); }} />
           : tab === 'today' ? <Today open={open} /> : tab === 'week' ? <Week open={open} /> : tab === 'visits' ? <Visits open={open} /> : <Medicines open={open} />}
       </View>
@@ -74,7 +77,7 @@ function Main() {
         </View>
       ) : null}
       {sheet?.kind === 'add' ? <AddSheet close={close} add={open.add} /> : null}
-      {sheet?.kind === 'reminders' ? <RemindersSheet close={close} /> : null}
+      {sheet?.kind === 'reminders' ? <RemindersSheet close={close} relative={open.relative} /> : null}
       {dose ? <DoseSheet dose={dose} close={close} /> : null}
       {med ? <MedicineSheet med={med} close={close} edit={() => openForm({ kind: 'med', med })} /> : null}
       {visit ? <VisitSheet visit={visit} close={close} edit={() => openForm({ kind: visit.kind, visit })} /> : null}
@@ -88,7 +91,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <StoreProvider fallback={(problem) => <View style={{ flex: 1, justifyContent: 'center', gap: 32, padding: 32, backgroundColor: C.bg }}><Brand large />{problem ? <T size={18} style={{ textAlign: 'center' }}>{problem}</T> : null}</View>}><Main /></StoreProvider>
+      <StoreProvider fallback={(problem) => <View style={{ flex: 1, justifyContent: 'center', gap: 32, padding: 32, backgroundColor: C.bg }}><Brand large />{problem ? <T size={18} style={{ textAlign: 'center' }}>{problem}</T> : null}</View>}><AccountProvider><Main /></AccountProvider></StoreProvider>
     </SafeAreaProvider>
   );
 }
