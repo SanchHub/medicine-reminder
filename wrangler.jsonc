@@ -1,12 +1,13 @@
-// The online scanner for the web version, on Cloudflare Workers. See "The scanner on the web" in README.md.
+// The online part of Sanotick, on Cloudflare Workers: the web scanner, and the emails after missed days. See README.md.
 {
   "name": "sanotick-scan",
   "main": "server/online.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   // The page's address, and the most scans in one day (UTC), for everyone together and from one internet address.
-  // ANTHROPIC_API_KEY is a secret, set in Cloudflare.
-  "vars": { "PAGE": "https://sanchhub.github.io", "SCANS_PER_DAY": 40, "SCANS_PER_VISITOR": 10 },
-  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
+  // The same for sign-in codes and test emails.
+  // ANTHROPIC_API_KEY, BREVO_API_KEY and MAIL_FROM are secrets, set in Cloudflare.
+  "vars": { "PAGE": "https://sanchhub.github.io", "SCANS_PER_DAY": 40, "SCANS_PER_VISITOR": 10, "MAILS_PER_DAY": 150, "MAILS_PER_VISITOR": 20 },
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "ACCOUNT", "class_name": "Account" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }]
 }

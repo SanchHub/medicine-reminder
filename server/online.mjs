@@ -1,5 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
+import { accountRoute, stopPage } from './account.mjs';
 import { readPrescription, ScanError } from './scan.mjs';
+
+export { Account } from './account.mjs';
 
 /** About 3 MB of photo. The page sends far less. */
 const MAX_LENGTH = 4_000_000;
@@ -7,7 +10,7 @@ const STATUS = { photo: 400, busy: 429, limit: 429, visitor: 429 };
 
 /** One of these counts for everyone, so that the limits hold wherever a request arrives. */
 export class Counter extends DurableObject {
-  /** Uses up one scan. Returns 'limit' or 'visitor' if there is none left today. */
+  /** Uses up one scan, or one email. Returns 'limit' or 'visitor' if there is none left today. */
   async take(address, perDay, perVisitor) {
     const day = new Date().toISOString().slice(0, 10);
     let today = await this.ctx.storage.get('today');
@@ -46,12 +49,15 @@ async function scan(request, env) {
   return readPrescription(image, { apiKey: env.ANTHROPIC_API_KEY });
 }
 
-/** Handles POST with { image: <base64 JPEG> }. Photos are not stored or logged. */
+/** Handles POST / with { image: <base64 JPEG> }, and the accounts in account.mjs. Photos are not stored or logged. */
 export default {
   async fetch(request, env) {
-    const headers = { 'Access-Control-Allow-Origin': env.PAGE, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+    const headers = { 'Access-Control-Allow-Origin': env.PAGE, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const path = new URL(request.url).pathname;
+    if (path === '/stop') return stopPage(request, env);
     if (request.method !== 'POST') return new Response('The Sanotick scanner is running. Open the app to use it.', { headers });
+    if (path.startsWith('/account/')) return accountRoute(path.slice(9), request, env, visitor(request), headers);
     try {
       return Response.json(await scan(request, env), { headers });
     } catch (e) {

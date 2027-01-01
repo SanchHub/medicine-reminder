@@ -11,7 +11,7 @@ const post = async (who = '1.1.1.1', body: unknown = { image: JPEG }, origin = P
   const text = JSON.stringify(body);
   // A browser's Request does not let a page set Origin, so the scanner gets a plain stand-in.
   const headers = new Map(Object.entries({ Origin: origin, 'Content-Length': String(text.length), 'CF-Connecting-IP': who }));
-  const res = await online.fetch({ method: 'POST', headers: { get: (k: string) => headers.get(k) ?? null }, json: async () => JSON.parse(text) } as any, env);
+  const res = await online.fetch({ url: 'https://scan.test/', method: 'POST', headers: { get: (k: string) => headers.get(k) ?? null }, json: async () => JSON.parse(text) } as any, env);
   return { status: res.status, body: await res.json(), origin: res.headers.get('Access-Control-Allow-Origin') };
 };
 

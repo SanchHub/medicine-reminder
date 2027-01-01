@@ -2,7 +2,7 @@
 
 ![Sanotick: Take it. Tick it.](docs/sanotick-logo.png)
 
-Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo SDK 58, React Native, TypeScript). It reminds people to take their medicines, records whether each dose was taken, and reminds them of tests and appointments. It can also read a photo of a prescription with AI and fill in the medicines for you to check. Medicines and records are stored on the phone, with no account. The one thing that leaves the phone is a prescription photo you choose to scan.
+Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo SDK 58, React Native, TypeScript). It reminds people to take their medicines, records whether each dose was taken, and reminds them of tests and appointments. It can also read a photo of a prescription with AI and fill in the medicines for you to check. Medicines and records are stored on the phone. An account is needed only to email a relative after 3 days without a tick. What leaves the phone is a prescription photo you choose to scan and, with an account, the details listed below.
 
 ![The Today, Visits, Week and Medicines screens](docs/sanotick-screens.png)
 
@@ -11,7 +11,7 @@ Sanotick is a medicine reminder for iPhone and Android, from one code base (Expo
 **https://sanchhub.github.io/medicine-reminder/** opens for anyone, with no account and nothing to install. It is the same app, with these differences:
 
 - Reminders ring only while the page is open. The phone app reminds you even when it is closed.
-- Medicines are saved only in that browser.
+- Medicines are saved only in that browser. Signing in does not copy them to another one.
 - The prescription scan shows everyone a made-up prescription and the answer Claude gave for it. Once the scanner below is set up, visitors can also scan their own photo.
 
 `.github/workflows/web.yml` tests the app and publishes this page after every change to `main`. The repository's Settings > Pages > Source must be set to "GitHub Actions".
@@ -67,9 +67,28 @@ A public page must not hold an AI key, so `server/online.mjs` runs on Cloudflare
 
 To stop scans, delete the secret.
 
+## Email a relative after missed days
+
+Under Medicines, or the bell on Today, a person can sign in and add a relative's name, relation and email address. If no medicine is ticked for 3 days in a row, they get an email, with a copy to the relative.
+
+- **Signing in** takes an email address and a 6-digit code, with no password. One phone or browser is signed in at a time, because the server hears the ticks of only one.
+- **What counts:** a day counts if a medicine was due on it and nothing was marked as taken, whether late or on time. A skipped dose is not a tick. Days without medicines are left out. The email goes out at 9 AM the next morning, once, and not again until after the next tick.
+- **How:** `src/lib/missed.ts` works out when the email is due. The app tells the server after every change, and each tick moves that moment later. If the phone goes quiet, the server's alarm goes off by itself (`server/account.mjs`). So a phone that is off or offline for 3 days also causes an email, and the email says so.
+- **What the server keeps:** the email address, both names, the relation, the relative's address, and the next 3 dates. Never the medicines. "Delete account" removes it all, except the address of a relative who asked not to be emailed.
+- **The relative** can stop the copies with a link in each email.
+- **Limits:** 150 codes and test emails a day for everyone together, 20 from one internet address, and 3 test emails for one account. An alert is sent at most every 2 days.
+
+To turn it on, with a free [Brevo](https://www.brevo.com) account:
+
+1. In Brevo, add and verify a sender address. Without your own domain, Brevo replaces it with one of its own addresses, and more emails may land in spam.
+2. Create an API key. In Brevo's Security settings, under Authorized IPs, make sure unknown addresses are not blocked, because Cloudflare has no fixed one.
+3. In Cloudflare, in the settings of `sanotick-scan`, add two variables with the type Secret: `BREVO_API_KEY`, and `MAIL_FROM` with the sender address. Never put them in this repository.
+
+To stop all emails, delete `BREVO_API_KEY`.
+
 ## Commands
 
-- `npm test`: rules for doses, supply, history and alerts, and the prescription scan
+- `npm test`: rules for doses, supply, history and alerts, the prescription scan, and the emails after missed days
 - `npm run typecheck`
 - `npx expo export --platform web`: build the web version into `dist/`
 - `npx expo prebuild --platform android`, then `cd android && ./gradlew assembleRelease`: build the Android file
@@ -80,7 +99,7 @@ To stop scans, delete the secret.
 - Keep `slug` in `app.json` as `medicine-reminder`. Expo Go stores saved medicines under it, so changing it makes the app start empty there.
 - Sign with your own key. The test build uses the shared debug key.
 - Consider Apple's time-sensitive notification entitlement, so that reminders can come through Focus.
-- Write a privacy policy. Both stores require one, and this app holds health information. It must say that scanned photos go to Anthropic.
+- Write a privacy policy. Both stores require one, and this app holds health information. It must say that scanned photos go to Anthropic, and that names and email addresses go to Cloudflare and Brevo.
 
 ## License
 
