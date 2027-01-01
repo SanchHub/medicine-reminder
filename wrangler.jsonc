@@ -9,5 +9,10 @@
   // ANTHROPIC_API_KEY, BREVO_API_KEY and MAIL_FROM are secrets, set in Cloudflare.
   "vars": { "PAGE": "https://sanchhub.github.io", "SCANS_PER_DAY": 40, "SCANS_PER_VISITOR": 10, "MAILS_PER_DAY": 150, "MAILS_PER_VISITOR": 20 },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "ACCOUNT", "class_name": "Account" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }],
+  // The trial copy that Cloudflare builds for each pull request. It has its own storage and no secrets, so it cannot scan or send emails.
+  "previews": {
+    "vars": { "PAGE": "https://sanchhub.github.io", "SCANS_PER_DAY": 0, "SCANS_PER_VISITOR": 0, "MAILS_PER_DAY": 0, "MAILS_PER_VISITOR": 0 },
+    "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "ACCOUNT", "class_name": "Account" }] }
+  }
 }
